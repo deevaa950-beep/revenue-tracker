@@ -1,0 +1,470 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Playerok & Ggsel — Подсчет доходов</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div class="app-container">
+    <!-- Header -->
+    <header class="app-header">
+      <div class="header-brand">
+        <div class="brand-icon">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/>
+          </svg>
+        </div>
+        <div class="brand-text">
+          <h1>Revenue Tracker</h1>
+          <span class="brand-subtitle">Playerok & Ggsel</span>
+        </div>
+      </div>
+      <div class="header-actions">
+        <button id="btnBackupModal" class="btn-icon-text" title="Экспорт и Импорт данных">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+            <polyline points="7 10 12 15 17 10"></polyline>
+            <line x1="12" y1="15" x2="12" y2="3"></line>
+          </svg>
+          <span>Резервная копия</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- All-Time Total Summary Bar (Общая сводка заработка за все время) -->
+    <section class="all-time-summary">
+      <div class="summary-banner-title">
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/>
+        </svg>
+        <span>Общая сводка заработка за все время</span>
+      </div>
+      <div class="all-time-grid">
+        <div class="all-time-card total-card">
+          <div class="card-label">Всего чистыми (Все время)</div>
+          <div class="card-value total-net" id="allTimeTotalNet">0 ₽</div>
+          <div class="card-subtext" id="allTimeTotalGross">Оборот: 0 ₽</div>
+        </div>
+        <div class="all-time-card playerok-card">
+          <div class="card-label">
+            <span class="badge badge-playerok">Playerok</span>
+            <span>Чистый доход</span>
+          </div>
+          <div class="card-value playerok-net" id="allTimePlayerokNet">0 ₽</div>
+          <div class="progress-bar-wrap">
+            <div class="progress-bar-fill playerok-bar" id="allTimePlayerokBar" style="width: 50%"></div>
+          </div>
+        </div>
+        <div class="all-time-card ggsel-card">
+          <div class="card-label">
+            <span class="badge badge-ggsel">Ggsel</span>
+            <span>Чистый доход</span>
+          </div>
+          <div class="card-value ggsel-net" id="allTimeGgselNet">0 ₽</div>
+          <div class="progress-bar-wrap">
+            <div class="progress-bar-fill ggsel-bar" id="allTimeGgselBar" style="width: 50%"></div>
+          </div>
+        </div>
+        <div class="all-time-card stats-card">
+          <div class="card-label">Всего сделок / Средний чек</div>
+          <div class="card-value count-value" id="allTimeCount">0</div>
+          <div class="card-subtext" id="allTimeAvg">Средний чистый доход: 0 ₽</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Two-Column Marketplace Forms (Две колонки Playerok и Ggsel) -->
+    <section class="marketplaces-grid">
+      <!-- Playerok Column -->
+      <div class="marketplace-card playerok-form-card">
+        <div class="marketplace-header">
+          <div class="mp-title-wrap">
+            <div class="mp-icon playerok-icon">P</div>
+            <div>
+              <h2>Playerok</h2>
+              <span class="mp-subtitle">Фиксированный вычет 10% комиссии</span>
+            </div>
+          </div>
+          <span class="fee-badge playerok-fee">-10% фиксировано</span>
+        </div>
+        
+        <form id="formPlayerok" class="mp-form" novalidate>
+          <div class="form-group">
+            <label for="playerokAmount">Сумма продажи (₽)</label>
+            <div class="input-with-symbol">
+              <input type="number" id="playerokAmount" placeholder="1000" min="1" step="any" required autocomplete="off">
+              <span class="currency-symbol">₽</span>
+            </div>
+          </div>
+
+          <div class="calculation-preview playerok-preview">
+            <div class="calc-row">
+              <span>Комиссия (-10%):</span>
+              <span id="playerokFeePreview" class="fee-text">-0 ₽</span>
+            </div>
+            <div class="calc-row net-row">
+              <span>Чистый доход:</span>
+              <span id="playerokNetPreview" class="net-text">0 ₽</span>
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label for="playerokComment">Комментарий / Товар (опционально)</label>
+            <input type="text" id="playerokComment" placeholder="Например: Аккаунт #104" autocomplete="off">
+          </div>
+
+          <div class="form-group">
+            <label for="playerokDate">Дата и время операции</label>
+            <input type="datetime-local" id="playerokDate" required>
+          </div>
+
+          <button type="submit" class="btn-submit btn-playerok">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.5">
+              <line x1="12" y1="5" x2="12" y2="19"></line>
+              <line x1="5" y1="12" x2="19" y2="12"></line>
+            </svg>
+            <span>Добавить в Playerok</span>
+          </button>
+        </form>
+      </div>
+
+      <!-- Ggsel Column -->
+      <div class="marketplace-card ggsel-form-card">
+        <div class="marketplace-header">
+          <div class="mp-title-wrap">
+            <div class="mp-icon ggsel-icon">G</div>
+            <div>
+              <h2>Ggsel</h2>
+              <span class="mp-subtitle">Память процентов для быстрого выбора</span>
+            </div>
+          </div>
+          <span class="fee-badge ggsel-fee">Умная память %</span>
+        </div>
+
+        <form id="formGgsel" class="mp-form" novalidate>
+          <div class="form-row-2">
+            <div class="form-group">
+              <label for="ggselAmount">Сумма продажи (₽)</label>
+              <div class="input-with-symbol">
+                <input type="number" id="ggselAmount" placeholder="1500" min="1" step="any" required autocomplete="off">
+                <span class="currency-symbol">₽</span>
+              </div>
+            </div>
+
+            <div class="form-group">
+              <label for="ggselPercent">Процент (%)</label>
+              <div class="input-with-symbol percent-input-wrap">
+                <input type="number" id="ggselPercent" placeholder="12" min="0" max="100" step="any" required autocomplete="off" list="ggselDatalist">
+                <span class="currency-symbol">%</span>
+                <datalist id="ggselDatalist"></datalist>
+              </div>
+            </div>
+          </div>
+
+          <!-- Memory of Saved Percentages (Chips) -->
+          <div class="saved-percents-section">
+            <div class="saved-percents-header">
+              <span>Сохраненные проценты в памяти:</span>
+              <span class="saved-percents-hint">Нажмите для выбора</span>
+            </div>
+            <div class="saved-chips-container" id="ggselSavedChips">
+              <!-- Dynamically populated from storage -->
+            </div>
+          </div>
+
+          <div class="calculation-preview ggsel-preview">
+            <div class="calc-row">
+              <span>Комиссия (<span id="ggselPercentLabel">0</span>%):</span>
+              <span id="ggselFeePreview" class="fee-text">-0 ₽</span>
+            </div>
+            <div class="calc-row net-row">
+              <span>Чистый доход:</span>
+              <span id="ggselNetPreview" class="net-text">0 ₽</span>
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label for="ggselComment">Комментарий / Товар (опционально)</label>
+            <input type="text" id="ggselComment" placeholder="Например: Ключ активации" autocomplete="off">
+          </div>
+
+          <div class="form-group">
+            <label for="ggselDate">Дата и время операции</label>
+            <input type="datetime-local" id="ggselDate" required>
+          </div>
+
+          <button type="submit" class="btn-submit btn-ggsel">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.5">
+              <line x1="12" y1="5" x2="12" y2="19"></line>
+              <line x1="5" y1="12" x2="19" y2="12"></line>
+            </svg>
+            <span>Добавить в Ggsel</span>
+          </button>
+        </form>
+      </div>
+    </section>
+
+    <!-- Analytics Section (Сводка по заработку в день, месяц, период) -->
+    <section class="analytics-section">
+      <div class="section-header">
+        <div class="section-title">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2">
+            <line x1="18" y1="20" x2="18" y2="10"></line>
+            <line x1="12" y1="20" x2="12" y2="4"></line>
+            <line x1="6" y1="20" x2="6" y2="14"></line>
+          </svg>
+          <h2>Сводка по заработку</h2>
+        </div>
+
+        <!-- Filter Tabs -->
+        <div class="filter-tabs">
+          <button class="filter-tab active" data-filter="day" id="tabDay">
+            <span>В день</span>
+          </button>
+          <button class="filter-tab" data-filter="month" id="tabMonth">
+            <span>В месяц</span>
+          </button>
+          <button class="filter-tab" data-filter="period" id="tabPeriod">
+            <span>За период дней</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Dynamic Filter Controls Bar -->
+      <div class="filter-controls-bar" id="filterControlsBar">
+        <!-- Will display controls depending on selected filter tab -->
+        <div class="filter-group day-controls" id="dayControls">
+          <button class="btn-preset active" id="btnToday">Сегодня</button>
+          <button class="btn-preset" id="btnYesterday">Вчера</button>
+          <div class="date-picker-wrap">
+            <label for="filterSpecificDay">Конкретный день:</label>
+            <input type="date" id="filterSpecificDay" class="date-input">
+          </div>
+        </div>
+
+        <div class="filter-group month-controls hidden" id="monthControls">
+          <button class="btn-preset active" id="btnCurrentMonth">Текущий месяц</button>
+          <div class="date-picker-wrap">
+            <label for="filterMonthPicker">Выбрать месяц:</label>
+            <input type="month" id="filterMonthPicker" class="date-input">
+          </div>
+        </div>
+
+        <div class="filter-group period-controls hidden" id="periodControls">
+          <div class="preset-buttons">
+            <button class="btn-preset active" data-days="7">7 дней</button>
+            <button class="btn-preset" data-days="14">14 дней</button>
+            <button class="btn-preset" data-days="30">30 дней</button>
+            <button class="btn-preset" data-days="90">90 дней</button>
+          </div>
+          <div class="custom-range-wrap">
+            <label>С:</label>
+            <input type="date" id="filterStartDate" class="date-input">
+            <label>По:</label>
+            <input type="date" id="filterEndDate" class="date-input">
+          </div>
+        </div>
+      </div>
+
+      <!-- Filtered Summary Cards -->
+      <div class="analytics-cards-grid">
+        <!-- Combined card -->
+        <div class="analytics-card combined-summary">
+          <div class="analytics-card-header">
+            <h3>Итого за выбранный период</h3>
+            <span class="period-label" id="activePeriodLabel">Сегодня</span>
+          </div>
+          <div class="analytics-main-value" id="periodTotalNet">0 ₽</div>
+          <div class="analytics-details">
+            <div class="detail-item">
+              <span class="detail-label">Грязный оборот:</span>
+              <span class="detail-val" id="periodTotalGross">0 ₽</span>
+            </div>
+            <div class="detail-item">
+              <span class="detail-label">Удержано комиссии:</span>
+              <span class="detail-val fee-text" id="periodTotalFee">-0 ₽</span>
+            </div>
+            <div class="detail-item">
+              <span class="detail-label">Количество сделок:</span>
+              <span class="detail-val" id="periodTotalCount">0</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Playerok card -->
+        <div class="analytics-card playerok-summary">
+          <div class="analytics-card-header">
+            <div class="mp-tag badge-playerok">Playerok</div>
+            <span class="percentage-share" id="periodPlayerokShare">0% от общего</span>
+          </div>
+          <div class="analytics-main-value playerok-text" id="periodPlayerokNet">0 ₽</div>
+          <div class="analytics-details">
+            <div class="detail-item">
+              <span class="detail-label">Оборот:</span>
+              <span class="detail-val" id="periodPlayerokGross">0 ₽</span>
+            </div>
+            <div class="detail-item">
+              <span class="detail-label">Комиссия (-10%):</span>
+              <span class="detail-val fee-text" id="periodPlayerokFee">-0 ₽</span>
+            </div>
+            <div class="detail-item">
+              <span class="detail-label">Сделок:</span>
+              <span class="detail-val" id="periodPlayerokCount">0</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Ggsel card -->
+        <div class="analytics-card ggsel-summary">
+          <div class="analytics-card-header">
+            <div class="mp-tag badge-ggsel">Ggsel</div>
+            <span class="percentage-share" id="periodGgselShare">0% от общего</span>
+          </div>
+          <div class="analytics-main-value ggsel-text" id="periodGgselNet">0 ₽</div>
+          <div class="analytics-details">
+            <div class="detail-item">
+              <span class="detail-label">Оборот:</span>
+              <span class="detail-val" id="periodGgselGross">0 ₽</span>
+            </div>
+            <div class="detail-item">
+              <span class="detail-label">Комиссия (ср. <span id="periodGgselAvgPercent">0</span>%):</span>
+              <span class="detail-val fee-text" id="periodGgselFee">-0 ₽</span>
+            </div>
+            <div class="detail-item">
+              <span class="detail-label">Сделок:</span>
+              <span class="detail-val" id="periodGgselCount">0</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- History Section (Список сделок, разделенный по числам/датам) -->
+    <section class="history-section">
+      <div class="section-header">
+        <div class="section-title">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M12 8v4l3 3"></path>
+            <circle cx="12" cy="12" r="10"></circle>
+          </svg>
+          <h2>История операций</h2>
+          <span class="history-count-badge" id="historyTotalBadge">0 записей</span>
+        </div>
+
+        <div class="history-filters">
+          <div class="search-box">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2">
+              <circle cx="11" cy="11" r="8"></circle>
+              <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+            </svg>
+            <input type="text" id="searchHistory" placeholder="Поиск по комментариям или суммам...">
+          </div>
+          <div class="mp-filter-buttons">
+            <button class="btn-filter-mp active" data-mp="all">Все</button>
+            <button class="btn-filter-mp" data-mp="playerok">Playerok</button>
+            <button class="btn-filter-mp" data-mp="ggsel">Ggsel</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Date-Grouped History List -->
+      <div class="history-list-container" id="historyListContainer">
+        <!-- Dynamically rendered date groups -->
+        <div class="empty-state">
+          <svg viewBox="0 0 24 24" width="48" height="48" fill="none" stroke="currentColor" stroke-width="1.5">
+            <path d="M9 17h6M9 13h6M9 9h6M5 3h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z"/>
+          </svg>
+          <p>История операций пуста</p>
+          <span>Добавьте первые доходы через формы выше</span>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <!-- Backup & Restore Modal -->
+  <div class="modal-backdrop hidden" id="modalBackup">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h3>Резервное копирование и экспорт</h3>
+        <button class="btn-close-modal" id="btnCloseModal">×</button>
+      </div>
+      <div class="modal-body">
+        <p class="modal-desc">Вы можете скачать полную резервную копию базы данных доходов в формате JSON или экспортировать таблицу в CSV для Excel/Google Таблиц.</p>
+        
+        <div class="backup-actions-grid">
+          <button class="btn-backup-action" id="btnExportJson">
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+              <polyline points="7 10 12 15 17 10"></polyline>
+              <line x1="12" y1="15" x2="12" y2="3"></line>
+            </svg>
+            <div>
+              <strong>Скачать резервную копию (JSON)</strong>
+              <span>Полное сохранение данных и процентов Ggsel</span>
+            </div>
+          </button>
+
+          <button class="btn-backup-action" id="btnExportCsv">
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+              <polyline points="14 2 14 8 20 8"></polyline>
+              <line x1="16" y1="13" x2="8" y2="13"></line>
+              <line x1="16" y1="17" x2="8" y2="17"></line>
+              <polyline points="10 9 9 9 8 9"></polyline>
+            </svg>
+            <div>
+              <strong>Экспорт в Excel / Таблицы (CSV)</strong>
+              <span>Таблица со всеми датами и расчетами</span>
+            </div>
+          </button>
+
+          <label class="btn-backup-action upload-action" for="fileImportJson">
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+              <polyline points="17 8 12 3 7 8"></polyline>
+              <line x1="12" y1="3" x2="12" y2="15"></line>
+            </svg>
+            <div>
+              <strong>Восстановить из файла (JSON)</strong>
+              <span>Загрузить сохраненный файл резервной копии</span>
+            </div>
+            <input type="file" id="fileImportJson" accept=".json" class="hidden">
+          </label>
+
+          <button class="btn-backup-action demo-action" id="btnLoadDemo">
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2">
+              <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon>
+            </svg>
+            <div>
+              <strong>Загрузить тестовые демо-данные</strong>
+              <span>Примеры сделок за сегодня, вчера и этот месяц для теста</span>
+            </div>
+          </button>
+        </div>
+
+        <div class="danger-zone">
+          <h4>Опасная зона</h4>
+          <button class="btn-danger-outline" id="btnClearAllData">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2">
+              <polyline points="3 6 5 6 21 6"></polyline>
+              <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
+            </svg>
+            <span>Очистить всю историю и проценты</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notification Container -->
+  <div class="toast-container" id="toastContainer"></div>
+
+  <script src="app.js"></script>
+</body>
+</html>
